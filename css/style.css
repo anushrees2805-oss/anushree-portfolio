@@ -1510,3 +1510,6 @@ body::after{content:"";position:fixed;inset:0;z-index:79;pointer-events:none;opa
 .about__resume-t{font-weight:400;font-size:13px;opacity:.7;line-height:1.35}
 .about__resume-a{width:36px;height:36px;font-size:16px;background:#FF3038;color:#fff}
 .about__resume:hover,.about__resume:focus-visible{background:rgba(255,48,56,.14);box-shadow:none;transform:translateY(-2px)}
+
+/* resume block: same gap as above the design ideology line */
+.about__resume{margin-top:clamp(14px,1.8vw,22px)}
