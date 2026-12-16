@@ -1484,3 +1484,8 @@ body::after{content:"";position:fixed;inset:0;z-index:79;pointer-events:none;opa
 
 /* hidden scenes reset instantly, so their letters always animate in fresh */
 .vs:not(.is-on) .vch,.vs:not(.is-on) .vs__ph,.vs:not(.is-on) .vk{transition:none!important}
+
+/* resume link in About */
+.about__pills li.about__cvli{padding:0;border:0;background:none}
+.about__cv{display:inline-block;padding:8px 14px 7px;border-radius:999px;background:#FF3038;color:#fff;font-weight:700;text-decoration:none;transition:background .25s,transform .25s}
+.about__cv:hover,.about__cv:focus-visible{background:#fff;color:#080808;transform:translateY(-2px)}
