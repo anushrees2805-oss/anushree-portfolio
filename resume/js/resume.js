@@ -83,6 +83,66 @@
     odoKm.textContent = 'km ' + (curLen / geo.total * 12.6).toFixed(1).padStart(4, '0');
   }
 
+
+  /* ---------- engine sound: a soft two-stroke putter, only while the auto is moving ----------
+     Browsers only allow sound after a tap or click, so it switches on with the first one. */
+  var sndBtn = $('#sndBtn'), actx = null, eng = null, soundPref = true, lastEng = 0;
+  try { soundPref = localStorage.getItem('as-resume-sound') !== 'off'; } catch (e) {}
+  function sndLabel() {
+    var live = actx && actx.state === 'running';
+    sndBtn.classList.toggle('is-off', !soundPref);
+    sndBtn.classList.toggle('is-wait', soundPref && !live);
+    sndBtn.setAttribute('aria-pressed', soundPref && live ? 'true' : 'false');
+    $('.snd__txt', sndBtn).textContent = !soundPref ? 'Sound off' : (live ? 'Sound on' : 'Tap for sound');
+  }
+  function makeEngine() {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    actx = new AC();
+    var master = actx.createGain(); master.gain.value = 0; master.connect(actx.destination);
+    var lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 480; lp.Q.value = 0.7; lp.connect(master);
+    var chug = actx.createGain(); chug.gain.value = 0.55; chug.connect(lp);
+    var o1 = actx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 46; o1.connect(chug);
+    var o2 = actx.createOscillator(); o2.type = 'square'; o2.frequency.value = 92;
+    var g2 = actx.createGain(); g2.gain.value = 0.18; o2.connect(g2); g2.connect(chug);
+    var len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0), last = 0;
+    for (var i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
+    var nz = actx.createBufferSource(); nz.buffer = buf; nz.loop = true;
+    var bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 170; bp.Q.value = 0.8;
+    var ng = actx.createGain(); ng.gain.value = 0.55; nz.connect(bp); bp.connect(ng); ng.connect(chug);
+    var lfo = actx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 8;
+    var lg = actx.createGain(); lg.gain.value = 0.42; lfo.connect(lg); lg.connect(chug.gain);
+    [o1, o2, nz, lfo].forEach(function (n) { n.start(); });
+    eng = { master: master, o1: o1, o2: o2, lfo: lfo, lp: lp };
+  }
+  function unlock() {
+    if (!soundPref) return;
+    if (!actx) makeEngine();
+    if (actx && actx.state !== 'running') actx.resume().then(sndLabel, sndLabel); else sndLabel();
+  }
+  function engine(speed, now) {
+    if (!eng || actx.state !== 'running' || now - lastEng < 45) return;
+    lastEng = now;
+    var t = actx.currentTime, s = Math.min(Math.abs(speed), 40);
+    var vol = (!soundPref || document.hidden || s < 0.5) ? 0 : 0.035 + Math.min(1, s / 18) * 0.1;
+    eng.master.gain.setTargetAtTime(vol, t, vol ? 0.08 : 0.25);
+    eng.o1.frequency.setTargetAtTime(42 + s * 0.9, t, 0.15);
+    eng.o2.frequency.setTargetAtTime(84 + s * 1.8, t, 0.15);
+    eng.lfo.frequency.setTargetAtTime(7 + s * 0.22, t, 0.15);
+    eng.lp.frequency.setTargetAtTime(380 + s * 11, t, 0.15);
+  }
+  sndBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var live = actx && actx.state === 'running';
+    if (soundPref && !live) { unlock(); return; }
+    soundPref = !soundPref;
+    try { localStorage.setItem('as-resume-sound', soundPref ? 'on' : 'off'); } catch (er) {}
+    if (soundPref) unlock(); else if (eng) eng.master.gain.setTargetAtTime(0, actx.currentTime, 0.1);
+    sndLabel();
+  });
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { addEventListener(ev, unlock, { passive: true }); });
+  document.addEventListener('visibilitychange', function () { if (eng) { lastEng = 0; engine(0, 1e12); lastEng = 0; } });
+  sndLabel();
+
   /* ---------- the drive ---------- */
   function frame(t) {
     if (geo) {
@@ -95,6 +155,7 @@
       car.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) rotate(' + ang.toFixed(1) + 'deg) scale(' + scale + ')';
       done.style.strokeDashoffset = (geo.total - curLen).toFixed(1);
       var v = curLen - lastLen; lastLen = curLen;
+      engine(v, t);
       var moving = Math.abs(v) > 0.6;
       if (moving !== wasMoving) { wasMoving = moving; car.classList.toggle('is-moving', moving); }
       if (!REDUCED && Math.abs(v) > 1.5 && t - lastPuff > 70) { lastPuff = t; puff(p, ang, v > 0); }
