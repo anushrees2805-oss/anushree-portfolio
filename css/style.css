@@ -1502,3 +1502,11 @@ body::after{content:"";position:fixed;inset:0;z-index:79;pointer-events:none;opa
 .about__resume-k em{font-family:var(--serif);font-style:italic;font-weight:300;letter-spacing:-.03em;color:#fff}
 .about__resume-t{font-family:var(--sans);font-weight:500;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;line-height:1.3;opacity:.95}
 .about__resume-a{width:54px;height:54px;font-size:24px}
+
+/* resume block v3: thin, quiet outline */
+.about__resume{margin-top:clamp(38px,4.4vw,60px);max-width:380px;padding:10px 10px 10px 18px;gap:1px 14px;border-radius:12px;background:rgba(255,48,56,.08);border:1px solid rgba(255,48,56,.55);box-shadow:none;color:#f2f2f2}
+.about__resume-k{font-weight:600;font-size:clamp(16px,1.25vw,19px);letter-spacing:-.02em;line-height:1.1}
+.about__resume-k em{font-weight:300;color:#FF3038}
+.about__resume-t{font-weight:400;font-size:13px;opacity:.7;line-height:1.35}
+.about__resume-a{width:36px;height:36px;font-size:16px;background:#FF3038;color:#fff}
+.about__resume:hover,.about__resume:focus-visible{background:rgba(255,48,56,.14);box-shadow:none;transform:translateY(-2px)}

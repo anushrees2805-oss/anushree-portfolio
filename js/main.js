@@ -165,13 +165,13 @@
       soft: function (k, hz) {
         if (!ready()) return; var t = ctx.currentTime + 0.01;
         var sc = [523.25, 659.25, 783.99, 880, 698.46, 587.33, 783.99, 659.25, 523.25], f = hz || sc[k % sc.length];
-        var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(out);
-        [[1, 0.032], [2, 0.006]].forEach(function (p) {
+        var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.connect(out);
+        [[1, 0.016], [2, 0.003]].forEach(function (p) {
           var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * p[0];
           g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
           o.connect(g); g.connect(lp); o.start(t); o.stop(t + 1.6);
         });
-        var a = noise(t, 0.7, 'bandpass', 900, 0.8, 0); a.linearRampToValueAtTime(0.014, t + 0.14); a.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        var a = noise(t, 0.7, 'bandpass', 900, 0.8, 0); a.linearRampToValueAtTime(0.006, t + 0.14); a.exponentialRampToValueAtTime(0.0001, t + 0.7);
       },
       /* gentle click for tags, projects and stories */
       click: function () {
@@ -1874,7 +1874,7 @@
      ====================================================================== */
   (function () {
     var TRACKS = [
-      { src: 'assets/audio/ambience2.mp3', loop: 48.0, vol: 0.24, el: $('#vibe'), top: 0.55, bottom: 0.45 },
+      { src: 'assets/audio/ambience2.mp3', loop: 48.0, vol: 0.1, lp: 1900, el: $('#vibe'), top: 0.55, bottom: 0.45 },
       { src: 'assets/audio/cinema.mp3', loop: 48.0, vol: 0.16, el: $('#filmsZone'), top: 0.75, bottom: 0.25 },
       { src: 'assets/audio/contact-soft.mp3', loop: 41.7391, vol: 0.2, el: $('#contact'), el2: $('#outro'), top: 0.65, bottom: 0.2 }
     ].filter(function (t) { return t.el; });
@@ -1898,6 +1898,7 @@
       ctx = SFX.ctxGet() || new AC();
       loading = Promise.all(TRACKS.map(function (tr) {
         tr.gain = ctx.createGain(); tr.gain.gain.value = 0; tr.gain.connect(ctx.destination);
+        if (tr.lp) { tr.filt = ctx.createBiquadFilter(); tr.filt.type = 'lowpass'; tr.filt.frequency.value = tr.lp; tr.filt.Q.value = 0.5; tr.filt.connect(tr.gain); }
         return fetch(tr.src).then(function (r) { return r.arrayBuffer(); })
           .then(function (a) { return new Promise(function (ok, no) { ctx.decodeAudioData(a, ok, no); }); })
           .then(function (b) { tr.buf = b; }).catch(function () {});
@@ -1912,7 +1913,7 @@
         var st = s0 / tr.buf.sampleRate;
         tr.node = ctx.createBufferSource(); tr.node.buffer = tr.buf; tr.node.loop = true;
         tr.node.loopStart = st; tr.node.loopEnd = Math.min(tr.buf.duration, st + tr.loop);
-        tr.node.connect(tr.gain); tr.node.start(0, st); started = true;
+        tr.node.connect(tr.filt || tr.gain); tr.node.start(0, st); started = true;
       });
       ui(); fade();
     }
